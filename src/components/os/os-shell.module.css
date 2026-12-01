@@ -1,10 +1,10 @@
 .shell {
-  --os-primary-border: #24a66f;
-  --os-primary-background: #5ee0a1;
-  --os-primary-text: #073b25;
-  --os-accent-border: #9cc0ff;
-  --os-accent-background: #eef4ff;
-  --os-accent-text: #24539f;
+  --os-primary-border: #242925;
+  --os-primary-background: #242925;
+  --os-primary-text: #ffffff;
+  --os-accent-border: #d8ded9;
+  --os-accent-background: #f2f4f2;
+  --os-accent-text: #303932;
   --os-edit-border: #f0c75d;
   --os-edit-background: #fff7db;
   --os-edit-text: #8a5b00;
@@ -58,8 +58,8 @@
   display: grid;
   place-items: center;
   border-radius: 0.4rem;
-  background: #2ca46f;
-  color: #06130d;
+  background: #242925;
+  color: #ffffff;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -153,7 +153,7 @@
   height: 1.25rem;
   content: "";
   border-radius: 999px;
-  background: #31c48d;
+  background: #333a34;
 }
 
 .navIcon {
@@ -167,7 +167,7 @@
   width: 0.38rem;
   height: 0.38rem;
   border-radius: 999px;
-  background: #24a66f;
+  background: #333a34;
   box-shadow: 0 0 0 0 rgba(36, 166, 111, 0.32);
   opacity: 0;
   transform: scale(0.7);
@@ -212,6 +212,48 @@
 
 .logoutButton {
   color: #7c7c7c;
+}
+
+.shell.structuredShell { grid-template-columns: 15rem minmax(0, 1fr); }
+.sidebar.sidebarStructured { align-items: stretch; padding: 1rem .75rem .75rem; overflow: hidden; }
+.sidebarDesktopNav, .sidebarDrawerNav { display: grid; align-content: start; gap: 1rem; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.sidebarDesktopNav { flex: 1; width: 100%; }
+.sidebarGroup { display: grid; align-content: start; gap: .15rem; }
+.sidebarGroup + .sidebarGroup { padding-top: .8rem; border-top: 1px solid #e9ece9; }
+.sidebarGroupTitle { margin: 0 0 .35rem; padding: 0 .65rem; color: #7a837d; font-size: .68rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.sidebarEntry { min-width: 0; }
+.sidebarItem, .sidebarSubitem { display: flex; align-items: center; gap: .65rem; min-height: 2.25rem; padding: .35rem .6rem; border-radius: .48rem; color: #4e5951; font-size: .83rem; font-weight: 570; text-decoration: none; }
+.sidebarItem { position: relative; }
+.sidebarItem svg, .sidebarSubitem svg { flex: 0 0 auto; }
+.sidebarItem:hover, .sidebarSubitem:hover { background: #f3f5f3; color: #202822; }
+.sidebarItemActive { background: #eef1ee; color: #1e2821; font-weight: 700; }
+.sidebarDomainItem { color: var(--nav-domain); font-weight: 680; }
+.sidebarDomainItem:hover, .sidebarDomainItem.sidebarItemActive { background: var(--nav-domain-tint); color: var(--nav-domain); }
+.sidebarSubitems { display: grid; gap: .1rem; margin: .1rem 0 .4rem 1.13rem; padding-left: .55rem; border-left: 1px solid color-mix(in srgb, var(--nav-domain) 28%, white); }
+.sidebarSubitem { min-height: 1.9rem; padding: .25rem .4rem; font-size: .77rem; }
+.sidebarSubitemActive { background: var(--nav-domain-tint); color: var(--nav-domain); font-weight: 700; }
+.sidebarStructured .logoutForm { margin-top: auto; align-self: flex-start; }
+.sidebarMobileNav { display: none; }
+.sidebarDrawerNav { max-height: calc(100dvh - 7rem); }
+.drawerLogout { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #e9ece9; }
+.drawerLogout button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .55rem .65rem; border: 0; border-radius: .45rem; background: transparent; color: #59635b; font: inherit; font-size: .83rem; cursor: pointer; }
+.drawerLogout button:hover { background: #f3f5f3; color: #202822; }
+.mobileNavItem { display: grid; place-items: center; gap: .1rem; min-width: 0; border: 0; background: transparent; color: #445047; font: inherit; font-size: .65rem; font-weight: 650; text-decoration: none; }
+.mobileNavItem:hover { color: #202822; }
+
+@media (max-width: 860px) and (min-width: 561px) {
+  .shell.structuredShell { grid-template-columns: 12.5rem minmax(0, 1fr); }
+  .sidebar.sidebarStructured { align-items: stretch; padding: .7rem .45rem; overflow: hidden; }
+  .sidebarStructured .sidebarDesktopNav { display: grid; overflow-y: auto; }
+  .sidebarStructured .sidebarGroupTitle { display: block; }
+}
+
+@media (max-width: 560px) {
+  .shell.structuredShell { grid-template-columns: 1fr; }
+  .sidebar.sidebarStructured { align-items: stretch; justify-content: center; padding: .25rem .45rem; overflow: visible; }
+  .sidebarStructured .sidebarDesktopNav, .sidebarStructured .logoutForm { display: none; }
+  .sidebarStructured .sidebarMobileNav { display: grid; grid-template-columns: repeat(4, 1fr); gap: .2rem; width: 100%; }
+  .sidebarStructured .mobileNavItem { min-height: 2.7rem; }
 }
 
 .main {
@@ -286,6 +328,11 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: clamp(1rem, 2vw, 1.75rem) clamp(0.85rem, 2vw, 1.5rem);
+}
+
+.content:has(> [data-future-root]) {
+  max-width: none;
+  margin: 0;
 }
 
 .loadingPage {
@@ -591,7 +638,7 @@
   width: 1.05rem;
   height: 1.05rem;
   flex: 0 0 auto;
-  accent-color: #24a66f;
+  accent-color: #303932;
   cursor: pointer;
 }
 
@@ -757,8 +804,8 @@
 
 .primaryAction:hover:not(:disabled),
 .primaryAction:focus-visible {
-  border-color: #1c8759;
-  background: #46d38f;
+  border-color: #424a43;
+  background: #424a43;
 }
 
 .accentAction {
@@ -769,8 +816,8 @@
 
 .accentAction:hover:not(:disabled),
 .accentAction:focus-visible {
-  border-color: #7ca8f6;
-  background: #e3edff;
+  border-color: #c7d0c8;
+  background: #e9ede9;
 }
 
 .editAction {
@@ -793,8 +840,8 @@
 
 .neutralAction:hover:not(:disabled),
 .neutralAction:focus-visible {
-  border-color: #c6d2e0;
-  background: #f8fbff;
+  border-color: #c8d0c9;
+  background: #f7f9f7;
 }
 
 .dangerAction {

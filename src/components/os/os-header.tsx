@@ -14,14 +14,20 @@ const segmentLabels: Record<string, string> = {
   settings: 'Settings',
   socmeds: 'Social Media',
   thoughts: 'Thoughts',
-  today: 'Today',
+  today: 'Content Calendar',
+  future: 'Daily',
+  'my-day': 'My Day',
+  streams: 'Streams',
+  activities: 'Activities',
+  projects: 'Projects',
+  items: 'Trackable Items',
 }
 
 function getBreadcrumb(pathname: string) {
   const [, appSegment, ...routeSegments] = pathname.split('/')
 
   if (appSegment !== 'os' || routeSegments.length === 0) {
-    return 'Home'
+    return 'Dashboard'
   }
 
   return routeSegments

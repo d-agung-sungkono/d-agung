@@ -1,0 +1,18 @@
+.page { display: grid; gap: 1.5rem; max-width: 920px; margin: 0 auto; padding: .5rem 0 3rem; color: #222a24; }
+.page header h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.04em; }
+.page header p:last-child { margin: .5rem 0 0; color: #6a756d; }
+.eyebrow { margin: 0 0 .35rem; color: #78827a; font-size: .7rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.card, .session { padding: 1.3rem; border: 1px solid #e2e8e2; border-radius: .85rem; background: #fff; }
+.card svg { color: #59685d; }
+.card h2, .session h2 { margin: .65rem 0 .4rem; font-size: 1rem; }
+.card p, .session p { margin: 0 0 .9rem; color: #67726a; font-size: .85rem; line-height: 1.5; }
+.card a { color: #2f4435; font-size: .82rem; font-weight: 700; text-decoration: none; }
+.card a:hover { text-decoration: underline; }
+.note { color: #8a938b; font-size: .76rem; }
+.session { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.session h2 { margin-top: 0; }
+.session p { margin: 0; }
+.session button { padding: .6rem .9rem; border: 1px solid #d7ded8; border-radius: .5rem; background: #fff; color: #354038; font: inherit; font-size: .82rem; font-weight: 690; cursor: pointer; }
+.session button:hover { background: #f4f6f4; }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .session { align-items: flex-start; flex-direction: column; } }
