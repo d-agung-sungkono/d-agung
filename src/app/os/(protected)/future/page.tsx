@@ -12,7 +12,6 @@ export default async function FutureOverviewPage({ searchParams }: { searchParam
   return <>
     <header className={styles.top}>
       <div>
-        <p className={styles.eyebrow}>Daily / Overview</p>
         <h1 className={styles.title}>Your areas, at a glance.</h1>
         <p className={styles.sub}>A simple look at where your time and attention have gone.</p>
       </div>

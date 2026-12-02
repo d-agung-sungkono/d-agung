@@ -43,7 +43,7 @@ export default async function OsHomePage() {
 
   return <div className={styles.dashboard}>
     <header className={styles.header}>
-      <div><p className={styles.eyebrow}>Agung OS / Dashboard</p><h1>{greeting()}, Agung.</h1><p className={styles.intro}>A view of where your attention went, based on Activity Logs.</p></div>
+      <div><h1>{greeting()}, Agung.</h1></div>
       <OsLiveClock />
     </header>
     {unavailable ? <DbUnavailable message="Could not load activity data." /> : null}

@@ -19,7 +19,7 @@ export type Milestone = { id: string; project_id: string; name: string; status: 
 export type Item = { id: string; stream_id: string; type: string; title: string; status: string; total_pages: number | null; current_page: number; progress_percent: number | null; metadata: Record<string, unknown> }
 export type Activity = { id: string; stream_id: string; project_id: string | null; milestone_id: string | null; trackable_item_id: string | null; name: string; notes: string | null; status: string; measurement_kind: string; target_value: string | null; target_unit: string | null }
 export type DayActivity = Activity & { stream_name: string; domain_key: string }
-export type Schedule = { id: string; activity_id: string; series_id: string; version: number; recurrence: string; weekdays: number[]; one_time_on: string | null; local_time: string | null; timezone: string; effective_from: string; effective_until: string | null; status: string }
+export type Schedule = { id: string; activity_id: string; series_id: string; version: number; recurrence: string; weekdays: number[]; month_day: number | null; one_time_on: string | null; local_time: string | null; timezone: string; effective_from: string; effective_until: string | null; status: string }
 export type ScheduleException = { series_id: string; occurrence_on: string; action: string; replacement_on: string | null; replacement_time: string | null }
 export type ActivityLog = { id: string; activity_id: string; stream_id: string; life_domain_id: string; trackable_item_id: string | null; schedule_id: string | null; scheduled_on: string | null; local_date: string; activity_name: string; stream_name: string; life_domain_name: string; trackable_item_title: string | null; duration_minutes: string | null; pages_read: string | null; latest_page: number | null; quantity: string | null; distance_km: string | null; percentage: string | null; notes: string | null; measurement_kind: string; created_at: string }
 
@@ -51,7 +51,7 @@ export async function getFutureBase(userId: string) {
     query<Milestone>('SELECT id, project_id, name, status, target_on::text AS target_on FROM future_milestones WHERE user_id = $1 ORDER BY name', [userId]),
     query<Item>('SELECT id, stream_id, type, title, status, total_pages, current_page, progress_percent, metadata FROM future_trackable_items WHERE user_id = $1 ORDER BY title', [userId]),
     query<Activity>('SELECT id, stream_id, project_id, milestone_id, trackable_item_id, name, notes, status, measurement_kind, target_value, target_unit FROM future_activities WHERE user_id = $1 ORDER BY name', [userId]),
-    query<Schedule>('SELECT id, activity_id, series_id, version, recurrence, weekdays, one_time_on::text AS one_time_on, local_time, timezone, effective_from::text AS effective_from, effective_until::text AS effective_until, status FROM future_schedules WHERE user_id = $1 ORDER BY created_at DESC', [userId]),
+    query<Schedule>('SELECT id, activity_id, series_id, version, recurrence, weekdays, month_day, one_time_on::text AS one_time_on, local_time, timezone, effective_from::text AS effective_from, effective_until::text AS effective_until, status FROM future_schedules WHERE user_id = $1 ORDER BY created_at DESC', [userId]),
   ])
   return { domains: domains.rows, streams: streams.rows, projects: projects.rows, milestones: milestones.rows, items: items.rows, activities: activities.rows, schedules: schedules.rows }
 }
@@ -87,6 +87,7 @@ export function scheduleMatches(schedule: Schedule, date: string) {
   if (schedule.status !== 'active' || schedule.effective_from > date || (schedule.effective_until && schedule.effective_until < date)) return false
   if (schedule.recurrence === 'once') return schedule.one_time_on === date
   if (schedule.recurrence === 'daily') return true
+  if (schedule.recurrence === 'monthly') return Number(date.slice(8, 10)) === schedule.month_day
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
   return schedule.weekdays.includes(weekday)
 }
@@ -94,7 +95,7 @@ export function scheduleMatches(schedule: Schedule, date: string) {
 export async function getFutureDay(userId: string, date: string) {
   const [schedules, exceptions, logs] = await Promise.all([
     query<Schedule>(`
-      SELECT id, activity_id, series_id, version, recurrence, weekdays,
+      SELECT id, activity_id, series_id, version, recurrence, weekdays, month_day,
         one_time_on::text AS one_time_on, local_time, timezone,
         effective_from::text AS effective_from, effective_until::text AS effective_until, status
       FROM future_schedules

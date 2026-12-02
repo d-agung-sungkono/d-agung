@@ -3,6 +3,8 @@ import Link from 'next/link'
 
 import { recordActivity, uncheckActivity } from '@/app/os/(protected)/future/actions'
 import FutureAddModal from '@/components/os/future-add-modal'
+import FutureDayDatePicker from '@/components/os/future-day-date-picker'
+import FutureRemoveDayActivity from '@/components/os/future-remove-day-activity'
 import MyDayAddLog from '@/components/os/future-my-day-add-log'
 import styles from '@/components/os/future.module.css'
 import { getFutureDay, jakartaDate, requireFutureUser, validDate, type Activity, type Item } from '@/lib/future'
@@ -36,13 +38,13 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
   const dateLogs = data.logs.filter((log) => log.local_date === date)
 
   return <>
-    <header className={styles.top}><div><p className={styles.eyebrow}>Daily</p><h1 className={styles.title}>My Day</h1><p className={styles.sub}>Activities for {date} in Asia/Jakarta.</p></div></header>
+    <header className={styles.top}><div><h1 className={styles.title}>My Day</h1><p className={styles.sub}>Activities for {date} in Asia/Jakarta.</p></div></header>
     <div className={styles.dayToolbar}>
-      <div className={styles.dateNav}><Link href={`/os/future/my-day?date=${shift(date, -1)}`} aria-label="Previous day">←</Link><form><input aria-label="Selected date" defaultValue={date} name="date" type="date" /><button className={styles.button}>Go</button></form><Link href={`/os/future/my-day?date=${shift(date, 1)}`} aria-label="Next day">→</Link></div>
       <MyDayAddLog date={date} />
+      <div className={styles.dateNav}><Link href={`/os/future/my-day?date=${shift(date, -1)}`} aria-label="Previous day" scroll={false}>←</Link><FutureDayDatePicker date={date} /><Link href={`/os/future/my-day?date=${shift(date, 1)}`} aria-label="Next day" scroll={false}>→</Link></div>
     </div>
 
-    <section className={styles.card}><h3>Scheduled Activities</h3>
+    <section className={styles.card}><h3>Daily Checklist</h3>
       {data.due.length ? data.due.map(({ schedule, activity, time }) => {
         const log = completed.get(`${schedule.id}:${activity.id}`)
         const isDone = Boolean(log)
@@ -50,11 +52,14 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
         return <div className={`${styles.row} ${styles.dayActivityRow} ${styles[`domain_${activity.domain_key}`]}`} key={`${schedule.id}:${date}`}>
           <div className={styles.dayActivityMain}>
             {simple ? isDone ? <form action={uncheckActivity}><input name="logId" type="hidden" value={log?.id} /><button aria-label={`Uncheck ${activity.name}`} className={`${styles.check} ${styles.done}`} title="Uncheck Activity">✓</button></form> : <form action={recordActivity}><input name="activityId" type="hidden" value={activity.id} /><input name="scheduleId" type="hidden" value={schedule.id} /><input name="localDate" type="hidden" value={date} /><button aria-label={`Complete ${activity.name}`} className={styles.check} title="Complete Activity" /></form> : <span className={`${styles.check} ${isDone ? styles.done : ''}`} aria-hidden="true">{isDone ? '✓' : '·'}</span>}
-            <div className={styles.rowMain}><strong>{activity.name}</strong><span className={styles.muted}>{time ? `${time.slice(0, 5)} · ` : ''}<span className={styles.domainText}>{activity.stream_name}</span>{activity.target_value ? ` · target ${activity.target_value} ${activity.target_unit ?? ''}` : ''}</span></div>
+            <div className={styles.rowMain}><strong>{activity.name}</strong><span className={styles.muted}>{time ? `${time.slice(0, 5)} · ` : ''}<span className={styles.domainText}>{activity.stream_name}</span>{activity.target_value ? ` · target ${activity.target_value} ${activity.target_unit ?? ''}` : ''}</span>{activity.notes ? <p className={styles.small}>{activity.notes}</p> : null}</div>
           </div>
-          {!simple ? <FutureAddModal action={recordActivity} label={isDone ? 'Add another log' : 'Record Activity'} title={`Record ${activity.name}`} variant="secondary"><input name="activityId" type="hidden" value={activity.id} /><input name="scheduleId" type="hidden" value={schedule.id} /><input name="localDate" type="hidden" value={date} /><LogFields activity={activity} items={data.items} /></FutureAddModal> : <span className={styles.badge}>{isDone ? 'Logged' : 'Scheduled'}</span>}
+          <div className={styles.dayActivityActions}>
+            {!simple ? <FutureAddModal action={recordActivity} label={isDone ? 'Add another log' : 'Record Activity'} title={`Record ${activity.name}`} variant="secondary"><input name="activityId" type="hidden" value={activity.id} /><input name="scheduleId" type="hidden" value={schedule.id} /><input name="localDate" type="hidden" value={date} /><LogFields activity={activity} items={data.items} /></FutureAddModal> : <span className={styles.badge}>{isDone ? 'Logged' : 'Scheduled'}</span>}
+            <FutureRemoveDayActivity date={date} name={activity.name} scheduleId={schedule.id} />
+          </div>
         </div>
-      }) : <p className={styles.empty}>No Activities scheduled for this date. Use Add Log when you want to record something else.</p>}
+      }) : <p className={styles.empty}>No Activities for this date. Add an Activity to start your checklist.</p>}
     </section>
 
     <h2 className={styles.sectionTitle}>Activity Logs</h2>

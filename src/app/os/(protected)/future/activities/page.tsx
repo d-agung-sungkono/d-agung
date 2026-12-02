@@ -9,10 +9,11 @@ import { getFutureBase, jakartaDate, requireFutureUser } from '@/lib/future'
 const weekdays = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']]
 
 function ScheduleFields({ date }: { date: string }) { return <>
-  <label>Recurrence<FutureSearchSelect defaultValue="daily" label="Recurrence" name="recurrence" options={[{ value: 'daily', label: 'Daily' }, { value: 'weekdays', label: 'Selected weekdays' }, { value: 'once', label: 'One-time' }]} /></label>
+  <label>Recurrence<FutureSearchSelect defaultValue="daily" label="Recurrence" name="recurrence" options={[{ value: 'daily', label: 'Daily' }, { value: 'weekdays', label: 'Selected weekdays' }, { value: 'monthly', label: 'Monthly' }, { value: 'once', label: 'One-time' }]} /></label>
   <span className={styles.weekdays}>{weekdays.map(([day, label]) => <label key={day}><input name="weekdays" type="checkbox" value={day} />{label}</label>)}</span>
+  <label>Day of month<input max="31" min="1" name="monthDay" type="number" /></label>
   <label>One-time date<input name="oneTimeOn" type="date" /></label><label>Starts<input defaultValue={date} name="effectiveFrom" required type="date" /></label><label>Time (optional)<input name="localTime" type="time" /></label>
-  <span className={styles.muted}>Select weekdays only for “Selected weekdays”; set a date for “One-time”.</span>
+  <span className={styles.muted}>For monthly schedules, enter a day of month. Months without that day are skipped.</span>
 </> }
 
 export default async function ActivitiesPage({ searchParams }: { searchParams: Promise<{ q?: string; domain?: string }> }) {
@@ -28,7 +29,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
   })
 
   return <>
-    <header className={styles.top}><div><p className={styles.eyebrow}>Daily</p><h1 className={styles.title}>Activities & Schedules</h1><p className={styles.sub}>Configure once; scheduled Activities appear in My Day automatically.</p></div>
+    <header className={styles.top}><div><h1 className={styles.title}>Activities & Schedules</h1><p className={styles.sub}>Configure once; scheduled Activities appear in My Day automatically.</p></div>
       <FutureAddModal action={createActivity} disabled={!data.streams.length} label="Add Activity" title="Add Activity">
         <label>Stream<FutureSearchSelect label="Stream" name="streamId" options={data.streams.filter((stream) => stream.status === 'active').map((stream) => ({ value: stream.id, label: stream.name }))} required /></label>
         <label>Name<input name="name" required /></label><label>Measurement<FutureSearchSelect defaultValue="checklist" label="Measurement" name="measurementKind" options={['checklist', 'duration', 'pages', 'quantity', 'distance', 'percentage'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} /></label>
@@ -71,7 +72,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
                 <FutureDeleteEntity entity="activity" id={activity.id} name={activity.name} />
               </div>
             </div>
-            {versions.map((schedule) => <div className={styles.row} key={schedule.id}><div className={styles.rowMain}><strong>{schedule.recurrence === 'weekdays' ? `Weekdays ${schedule.weekdays.join(', ')}` : schedule.recurrence === 'once' ? `Once ${schedule.one_time_on}` : 'Daily'}</strong><span className={styles.muted}>{schedule.local_time?.slice(0, 5) ?? 'Any time'} · from {schedule.effective_from}{schedule.effective_until ? ` to ${schedule.effective_until}` : ''} · v{schedule.version} · {schedule.status}</span>
+            {versions.map((schedule) => <div className={styles.row} key={schedule.id}><div className={styles.rowMain}><strong>{schedule.recurrence === 'weekdays' ? `Weekdays ${schedule.weekdays.join(', ')}` : schedule.recurrence === 'monthly' ? `Monthly on day ${schedule.month_day}` : schedule.recurrence === 'once' ? `Once ${schedule.one_time_on}` : 'Daily'}</strong><span className={styles.muted}>{schedule.local_time?.slice(0, 5) ?? 'Any time'} · from {schedule.effective_from}{schedule.effective_until ? ` to ${schedule.effective_until}` : ''} · v{schedule.version} · {schedule.status}</span>
               {!schedule.effective_until && <><details><summary>Change future Schedule</summary><form action={reviseSchedule} className={styles.form}><input name="scheduleId" type="hidden" value={schedule.id} /><ScheduleFields date={date} /><button>Save new version</button></form></details><details><summary>Skip or reschedule one date</summary><form action={setScheduleException} className={styles.form}><input name="scheduleId" type="hidden" value={schedule.id} /><label>Date<input name="occurrenceOn" required type="date" /></label><label>Action<FutureSearchSelect defaultValue="skip" label="Action" name="action" options={[{ value: 'skip', label: 'Skip' }, { value: 'reschedule', label: 'Reschedule' }]} /></label><label>New date<input name="replacementOn" type="date" /></label><label>New time<input name="replacementTime" type="time" /></label><button>Save exception</button></form></details></>}
               </div></div>)}
           </article>

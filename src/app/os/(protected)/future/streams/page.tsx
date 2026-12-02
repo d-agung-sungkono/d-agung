@@ -22,7 +22,7 @@ export default async function StreamsPage({ searchParams }: { searchParams: Prom
   })
 
   return <>
-    <header className={styles.top}><div><p className={styles.eyebrow}>Daily</p><h1 className={styles.title}>Stream Recap</h1><p className={styles.sub}>See what received attention, with counts and recorded time kept separate.</p></div>
+    <header className={styles.top}><div><h1 className={styles.title}>Stream Recap</h1><p className={styles.sub}>See what received attention, with counts and recorded time kept separate.</p></div>
       <FutureAddModal action={createStream} initiallyOpen={params.add === '1'} label="Add Stream" title="Add Stream">
         <label>Area<FutureSearchSelect defaultValue={selectedDomain?.id ?? undefined} label="Area" name="lifeDomainId" options={data.domains.map((domain) => ({ value: domain.id, label: domain.name }))} required /></label>
         <label>Name<input name="name" required /></label><label>Description<textarea name="description" /></label>
