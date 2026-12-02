@@ -18,7 +18,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   })
 
   return <>
-    <header className={styles.top}><div><p className={styles.eyebrow}>Daily</p><h1 className={styles.title}>Trackable Items</h1><p className={styles.sub}>Keep progress across sessions, including multiple books or papers at once.</p></div>
+    <header className={styles.top}><div><h1 className={styles.title}>Trackable Items</h1><p className={styles.sub}>Keep progress across sessions, including multiple books or papers at once.</p></div>
       <FutureAddModal action={createItem} disabled={!data.streams.length} label="Add Trackable Item" title="Add Trackable Item">
         <label>Stream<FutureSearchSelect label="Stream" name="streamId" options={data.streams.filter((stream) => stream.status === 'active').map((stream) => ({ value: stream.id, label: stream.name }))} required /></label>
         <label>Type<FutureSearchSelect defaultValue="book" label="Type" name="type" options={[{ value: 'book', label: 'Book' }, { value: 'journal_paper', label: 'Journal paper' }, { value: 'other', label: 'Other' }]} /></label>

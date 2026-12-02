@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 
 import { getDbPool, query } from '@/lib/db'
-import { jakartaDate, requireFutureUser, scheduleMatches, validDate, type Schedule } from '@/lib/future'
+import { getFutureDay, jakartaDate, requireFutureUser, scheduleMatches, validDate, type Schedule } from '@/lib/future'
 
 function value(data: FormData, name: string) { return String(data.get(name) ?? '').trim() }
 function optional(data: FormData, name: string) { return value(data, name) || null }
@@ -27,9 +27,9 @@ export async function createStream(data: FormData) {
   refresh()
 }
 
-export async function getMyDayLogOptions() {
+export async function getMyDayActivityOptions() {
   const userId = await requireFutureUser()
-  const [domains, streams, activities, items] = await Promise.all([
+  const [domains, streams, activities] = await Promise.all([
     query<{ key: string; name: string }>('SELECT key, name FROM future_life_domains WHERE user_id = $1 ORDER BY sort_order', [userId]),
     query<{ id: string; name: string; domain_key: string }>(`
       SELECT s.id, s.name, d.key AS domain_key
@@ -41,12 +41,8 @@ export async function getMyDayLogOptions() {
       FROM future_activities a JOIN future_streams s ON s.id = a.stream_id
       WHERE a.user_id = $1 AND a.status = 'active' AND s.status = 'active' ORDER BY a.name
     `, [userId]),
-    query<{ id: string; stream_id: string; title: string }>(`
-      SELECT id, stream_id, title FROM future_trackable_items
-      WHERE user_id = $1 AND status <> 'archived' ORDER BY title
-    `, [userId]),
   ])
-  return { domains: domains.rows, streams: streams.rows, activities: activities.rows, items: items.rows }
+  return { domains: domains.rows, streams: streams.rows, activities: activities.rows }
 }
 
 export async function deleteStream(data: FormData): Promise<{ ok: boolean; message: string }> {
@@ -238,16 +234,18 @@ export async function deleteFutureEntity(data: FormData): Promise<{ ok: boolean;
 
 function scheduleInput(data: FormData) {
   const recurrence = needed(data, 'recurrence')
-  if (!['daily', 'weekdays', 'once'].includes(recurrence)) throw new Error('Invalid recurrence')
+  if (!['daily', 'weekdays', 'once', 'monthly'].includes(recurrence)) throw new Error('Invalid recurrence')
   const weekdays = data.getAll('weekdays').map((day) => Number(day)).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
   if (recurrence === 'weekdays' && !weekdays.length) throw new Error('Select at least one weekday')
+  const monthDay = recurrence === 'monthly' ? Number(needed(data, 'monthDay')) : null
+  if (monthDay !== null && (!Number.isInteger(monthDay) || monthDay < 1 || monthDay > 31)) throw new Error('Choose a day from 1 to 31')
   const start = needed(data, 'effectiveFrom')
   const oneTimeOn = recurrence === 'once' ? needed(data, 'oneTimeOn') : null
   if (!validDate(start) || (oneTimeOn && !validDate(oneTimeOn))) throw new Error('Invalid date')
   if (oneTimeOn && oneTimeOn < start) throw new Error('One-time date must be on or after start date')
   const localTime = optional(data, 'localTime')
   if (localTime && !/^\d{2}:\d{2}$/.test(localTime)) throw new Error('Invalid time')
-  return { recurrence, weekdays, start, oneTimeOn, localTime }
+  return { recurrence, weekdays, monthDay, start, oneTimeOn, localTime }
 }
 
 export async function createSchedule(data: FormData) {
@@ -255,9 +253,70 @@ export async function createSchedule(data: FormData) {
   const activityId = needed(data, 'activityId')
   await owned(userId, 'future_activities', activityId)
   const input = scheduleInput(data)
-  await query(`INSERT INTO future_schedules (user_id, activity_id, series_id, version, recurrence, weekdays, one_time_on, local_time, effective_from)
-    VALUES ($1,$2,$3,1,$4,$5,$6,$7,$8)`, [userId, activityId, randomUUID(), input.recurrence, input.weekdays, input.oneTimeOn, input.localTime, input.start])
+  await query(`INSERT INTO future_schedules (user_id, activity_id, series_id, version, recurrence, weekdays, month_day, one_time_on, local_time, effective_from)
+    VALUES ($1,$2,$3,1,$4,$5,$6,$7,$8,$9)`, [userId, activityId, randomUUID(), input.recurrence, input.weekdays, input.monthDay, input.oneTimeOn, input.localTime, input.start])
   refresh()
+}
+
+export async function addActivityToDay(data: FormData) {
+  const userId = await requireFutureUser()
+  const activityId = needed(data, 'activityId')
+  const localDate = needed(data, 'localDate')
+  if (!validDate(localDate)) throw new Error('Invalid date')
+
+  const activity = await query(`
+    SELECT a.id FROM future_activities a
+    JOIN future_streams s ON s.id = a.stream_id AND s.user_id = a.user_id
+    WHERE a.id = $1 AND a.user_id = $2 AND a.status = 'active' AND s.status = 'active'
+  `, [activityId, userId])
+  if (!activity.rowCount) throw new Error('Activity is not available')
+
+  const day = await getFutureDay(userId, localDate)
+  if (day.due.some(({ activity: due }) => due.id === activityId)) throw new Error('This Activity is already on the checklist for that date')
+
+  await query(`INSERT INTO future_schedules
+    (user_id, activity_id, series_id, version, recurrence, one_time_on, effective_from)
+    VALUES ($1, $2, $3, 1, 'once', $4, $4)`, [userId, activityId, randomUUID(), localDate])
+  refresh()
+}
+
+export async function removeActivityFromDay(data: FormData): Promise<{ ok: boolean; message: string }> {
+  const userId = await requireFutureUser()
+  const scheduleId = value(data, 'scheduleId')
+  const localDate = value(data, 'localDate')
+  const confirmation = value(data, 'confirmation')
+  if (!scheduleId || !validDate(localDate)) return { ok: false, message: 'Invalid checklist entry.' }
+
+  const day = await getFutureDay(userId, localDate)
+  const entry = day.due.find(({ schedule }) => schedule.id === scheduleId)
+  if (!entry) return { ok: false, message: 'Activity is not on this date.' }
+  if (confirmation !== entry.activity.name) return { ok: false, message: 'Type the Activity name exactly.' }
+
+  const client = await getDbPool().connect()
+  try {
+    await client.query('BEGIN')
+    const schedule = await client.query<{ id: string; series_id: string; recurrence: string }>(
+      'SELECT id, series_id, recurrence FROM future_schedules WHERE id = $1 AND user_id = $2 FOR UPDATE', [scheduleId, userId])
+    const row = schedule.rows[0]
+    if (!row) throw new Error('Schedule not found')
+    await client.query(`DELETE FROM future_activity_logs
+      WHERE user_id = $1 AND schedule_id = $2 AND scheduled_on = $3 AND measurement_kind = 'checklist'`, [userId, scheduleId, localDate])
+    if (row.recurrence === 'once') {
+      await client.query('DELETE FROM future_schedules WHERE id = $1 AND user_id = $2', [scheduleId, userId])
+    } else {
+      const moved = await client.query<{ occurrence_on: string }>(`
+        SELECT occurrence_on::text AS occurrence_on FROM future_schedule_exceptions
+        WHERE user_id = $1 AND series_id = $2 AND action = 'reschedule' AND replacement_on = $3
+        LIMIT 1`, [userId, row.series_id, localDate])
+      const occurrenceOn = moved.rows[0]?.occurrence_on ?? localDate
+      await client.query(`INSERT INTO future_schedule_exceptions (user_id, series_id, occurrence_on, action)
+        VALUES ($1, $2, $3, 'skip') ON CONFLICT (user_id, series_id, occurrence_on)
+        DO UPDATE SET action = 'skip', replacement_on = NULL, replacement_time = NULL`, [userId, row.series_id, occurrenceOn])
+    }
+    await client.query('COMMIT')
+  } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+  refresh()
+  return { ok: true, message: 'Removed from this date.' }
 }
 
 export async function reviseSchedule(data: FormData) {
@@ -274,8 +333,8 @@ export async function reviseSchedule(data: FormData) {
     const later = await client.query('SELECT 1 FROM future_schedules WHERE series_id = $1 AND version > $2', [row.series_id, row.version])
     if (later.rowCount) throw new Error('Revise the latest Schedule version')
     await client.query("UPDATE future_schedules SET effective_until = ($1::date - INTERVAL '1 day')::date WHERE id = $2", [input.start, scheduleId])
-    await client.query(`INSERT INTO future_schedules (user_id, activity_id, series_id, version, recurrence, weekdays, one_time_on, local_time, effective_from)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [userId, row.activity_id, row.series_id, row.version + 1, input.recurrence, input.weekdays, input.oneTimeOn, input.localTime, input.start])
+    await client.query(`INSERT INTO future_schedules (user_id, activity_id, series_id, version, recurrence, weekdays, month_day, one_time_on, local_time, effective_from)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [userId, row.activity_id, row.series_id, row.version + 1, input.recurrence, input.weekdays, input.monthDay, input.oneTimeOn, input.localTime, input.start])
     await client.query('COMMIT')
   } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
   refresh()
@@ -398,7 +457,7 @@ export async function uncheckActivity(data: FormData) {
   refresh()
 }
 
-export async function recordSpontaneousActivity(data: FormData) {
+export async function createActivityForDay(data: FormData) {
   const userId = await requireFutureUser()
   const streamId = needed(data, 'streamId')
   const name = needed(data, 'name')
@@ -412,14 +471,14 @@ export async function recordSpontaneousActivity(data: FormData) {
       FROM future_streams s JOIN future_life_domains d ON d.id = s.life_domain_id
       WHERE s.id = $1 AND s.user_id = $2 AND s.status = 'active'`, [streamId, userId])).rows[0]
     if (!stream) throw new Error('Stream not found')
+    const duplicate = await client.query('SELECT 1 FROM future_activities WHERE user_id = $1 AND stream_id = $2 AND lower(name) = lower($3) LIMIT 1', [userId, streamId, name])
+    if (duplicate.rowCount) throw new Error('An Activity with this name already exists in the Stream. Choose it from Existing Activity.')
     const activity = (await client.query<{ id: string }>(`
-      INSERT INTO future_activities (user_id, stream_id, name, measurement_kind)
-      VALUES ($1, $2, $3, 'checklist') RETURNING id`, [userId, streamId, name])).rows[0]
-    await client.query(`INSERT INTO future_activity_logs
-      (user_id, activity_id, stream_id, life_domain_id, occurred_at, local_date, measurement_kind,
-       notes, activity_name, stream_name, life_domain_name)
-      VALUES ($1,$2,$3,$4,$5,$6,'checklist',$7,$8,$9,$10)`, [userId, activity.id, stream.id, stream.life_domain_id,
-      `${localDate}T12:00:00+07:00`, localDate, optional(data, 'notes'), name, stream.name, stream.domain_name])
+      INSERT INTO future_activities (user_id, stream_id, name, notes, measurement_kind)
+      VALUES ($1, $2, $3, $4, 'checklist') RETURNING id`, [userId, streamId, name, optional(data, 'notes')])).rows[0]
+    await client.query(`INSERT INTO future_schedules
+      (user_id, activity_id, series_id, version, recurrence, one_time_on, effective_from)
+      VALUES ($1, $2, $3, 1, 'once', $4, $4)`, [userId, activity.id, randomUUID(), localDate])
     await client.query('COMMIT')
   } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
   refresh()

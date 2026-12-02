@@ -18,7 +18,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   })
 
   return <>
-    <header className={styles.top}><div><p className={styles.eyebrow}>Daily</p><h1 className={styles.title}>Projects & Milestones</h1><p className={styles.sub}>Use Projects when an initiative has a defined objective.</p></div>
+    <header className={styles.top}><div><h1 className={styles.title}>Projects & Milestones</h1><p className={styles.sub}>Use Projects when an initiative has a defined objective.</p></div>
       <div className={styles.headerActions}>
         <FutureAddModal action={createProject} disabled={!data.streams.length} label="Add Project" title="Add Project">
           <label>Stream<FutureSearchSelect label="Stream" name="streamId" options={data.streams.filter((stream) => stream.status === 'active').map((stream) => ({ value: stream.id, label: stream.name }))} required /></label>
