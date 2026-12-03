@@ -6,7 +6,7 @@
 .tabs { position: sticky; top: 0; z-index: 30; display: flex; gap: .3rem; overflow-x: auto; margin: -.4rem -.35rem 1.35rem; padding: .4rem .35rem .55rem; border-bottom: 1px solid #e4e7e4; background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px); scrollbar-width: thin; }
 .tab { flex: 0 0 auto; padding: .48rem .7rem; border-radius: .48rem; color: #606763; text-decoration: none; font-size: .84rem; white-space: nowrap; }
 .tab:hover, .active { color: #1f2421; background: #f1f3f1; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .75rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; gap: .75rem; }
 .stack { display: grid; gap: .75rem; }
 .card { padding: .9rem; border: 1px solid #e3e7e3; border-radius: .7rem; background: #fff; box-shadow: 0 3px 14px rgba(24, 31, 26, .035); font-size: .9rem; line-height: 1.45; }
 .card h3 { margin: 0 0 .5rem; font-size: 1rem; line-height: 1.3; }
@@ -16,6 +16,9 @@
 .small { font-size: .78rem; }
 .form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
 .form label { display: grid; gap: .3rem; color: #4d5750; font-size: .78rem; font-weight: 600; }
+.form :global(.mantine-Select-root), .modalForm :global(.mantine-Select-root) { width: 100%; }
+.form :global(.mantine-Select-input), .modalForm :global(.mantine-Select-input) { min-height: 2.5rem; padding-right: 2.25rem; border: 1px solid #d6dcd6; border-radius: .45rem; background: #fff; color: #242925; font: inherit; font-weight: 400; }
+.form :global(.mantine-Select-section), .modalForm :global(.mantine-Select-section) { background: transparent; }
 .form input, .form select, .form textarea { min-width: 130px; max-width: 100%; padding: .56rem .65rem; border: 1px solid #d6dcd6; border-radius: .45rem; color: #242925; background: #fff; font: inherit; font-weight: 400; }
 .form textarea { min-width: 230px; min-height: 2.4rem; resize: vertical; }
 .form input[type='checkbox'] { min-width: auto; }
@@ -95,6 +98,11 @@
 .streamDetailHeader { padding-left: 1rem; border-left: 4px solid var(--domain-color, #d5d9d5); }
 .domainText { color: var(--domain-color, #626b64); font-weight: 650; }
 .streamActions { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .65rem; margin-top: .75rem; }
+.streamCard > .form { align-items: end; }
+.streamCard > .form label { min-width: 0; }
+.streamCard .row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .5rem; }
+.streamCard .row > .entityActions { width: 100%; justify-content: flex-start; margin-top: 0; }
+.streamCard .row > .entityActions > .form { flex: 1 1 100%; }
 .entityActions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
 .streamActions .entityActions { margin-top: 0; }
 .deleteTrigger { padding: .5rem .65rem; border: 1px solid #edcaca; border-radius: .45rem; background: #fff; color: #a54040; font: inherit; font-size: .78rem; font-weight: 650; cursor: pointer; }
@@ -113,6 +121,9 @@
 .modalForm input[type='hidden'] { display: none; }
 .catalogFilters { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 1rem 0 1.25rem; }
 .catalogFilters label { display: grid; gap: .3rem; min-width: 190px; color: #4d5750; font-size: .78rem; font-weight: 650; }
+.catalogFilters :global(.mantine-Select-root) { width: 100%; }
+.catalogFilters :global(.mantine-Select-input) { width: 100%; min-height: 2.5rem; padding-right: 2.25rem; border: 1px solid #d6dcd6; border-radius: .45rem; background: #fff; color: #242925; font: inherit; font-weight: 400; }
+.catalogFilters :global(.mantine-Select-section) { background: transparent; }
 .catalogFilters input, .catalogFilters select { min-height: 2.5rem; padding: .55rem .65rem; border: 1px solid #d6dcd6; border-radius: .45rem; background: #fff; color: #242925; font: inherit; font-weight: 400; }
 .catalogFilters button { min-height: 2.5rem; padding: .55rem .8rem; border: 0; border-radius: .45rem; background: #242925; color: #fff; font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; }
 .catalogFilters a { padding: .55rem .3rem; color: #566158; font-size: .8rem; text-decoration: none; }
