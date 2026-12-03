@@ -1,4 +1,12 @@
 import styles from '../thinking/thinking.module.css'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Proof',
+  description: 'Selected evidence of the scale, impact, and real-world usage behind systems built by D. Agung Sungkono.',
+  alternates: { canonical: '/proof' },
+  openGraph: { title: 'Proof | D. Agung Sungkono', description: 'Evidence of impact from systems built for real-world use.', url: '/proof' },
+}
 
 const impactPoints = [
   '1000+ users across internal national systems',

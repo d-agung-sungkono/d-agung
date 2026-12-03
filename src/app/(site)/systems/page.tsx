@@ -1,8 +1,16 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 
 import { systems } from '@/data/systems'
 
 import styles from './systems.module.css'
+
+export const metadata: Metadata = {
+  title: 'Systems',
+  description: 'A selected index of software systems and products built by D. Agung Sungkono for real operational workloads.',
+  alternates: { canonical: '/systems' },
+  openGraph: { title: 'Systems | D. Agung Sungkono', description: 'Software systems and products built for real operational workloads.', url: '/systems' },
+}
 
 function formatStatus(status: string): string {
   if (status.trim() === 'running') return 'launching'
