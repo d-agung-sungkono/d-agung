@@ -19,15 +19,25 @@ export default async function LoginPage() {
 
   return (
     <main className={styles.loginPage}>
-      <Card component="section" className={styles.loginCard} aria-labelledby="login-title" padding="lg" radius="md" withBorder>
-        <Text className={styles.eyebrow}>Private Area</Text>
-        <Title className={styles.loginTitle} id="login-title" order={1}>
-          Agung OS
-        </Title>
-        <Text className={styles.muted}>Sign in to continue to the personal operating system.</Text>
+      <div className={styles.loginLayout}>
+        <aside className={styles.loginBrand} aria-label="Agung OS">
+          <div className={styles.loginBrandMark}>A</div>
+          <div>
+            <p className={styles.loginBrandName}>Agung OS</p>
+            <p className={styles.loginBrandTagline}>A quiet place to think, build, and keep moving.</p>
+          </div>
+          <span className={styles.loginBrandFoot}>PERSONAL OPERATING SYSTEM</span>
+        </aside>
+        <Card component="section" className={styles.loginCard} aria-labelledby="login-title" padding="lg" radius="md" withBorder>
+          <Text className={styles.eyebrow}>Welcome back</Text>
+          <Title className={styles.loginTitle} id="login-title" order={1}>
+            Sign in
+          </Title>
+          <Text className={styles.muted}>Continue to your personal workspace.</Text>
 
-        <LoginForm />
-      </Card>
+          <LoginForm />
+        </Card>
+      </div>
     </main>
   )
 }

@@ -1,8 +1,21 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 
 import { systems } from '@/data/systems'
 
 import styles from './system-detail.module.css'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const system = systems.find((item) => item.slug === slug)
+  if (!system) return {}
+  return {
+    title: system.title,
+    description: system.summary,
+    alternates: { canonical: `/systems/${system.slug}` },
+    openGraph: { title: `${system.title} | D. Agung Sungkono`, description: system.summary, url: `/systems/${system.slug}` },
+  }
+}
 
 type SystemDetailContent = {
   problem: string

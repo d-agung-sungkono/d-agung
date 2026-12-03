@@ -1,4 +1,12 @@
 import styles from './thinking.module.css'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Thinking',
+  description: 'Notes on software architecture, modular products, and lessons from building systems under operational pressure.',
+  alternates: { canonical: '/thinking' },
+  openGraph: { title: 'Thinking | D. Agung Sungkono', description: 'Notes on software architecture and building systems that last.', url: '/thinking' },
+}
 
 export default function ThinkingPage() {
   return (

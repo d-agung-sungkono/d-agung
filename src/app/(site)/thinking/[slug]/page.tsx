@@ -1,8 +1,21 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 
 import { writings } from '@/data/writings'
 
 import styles from '../thinking.module.css'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const writing = writings.find((item) => item.slug === slug)
+  if (!writing) return {}
+  return {
+    title: writing.title,
+    description: writing.excerpt,
+    alternates: { canonical: `/thinking/${writing.slug}` },
+    openGraph: { title: `${writing.title} | D. Agung Sungkono`, description: writing.excerpt, url: `/thinking/${writing.slug}` },
+  }
+}
 
 type ThinkingBody = {
   overview: string

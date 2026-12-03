@@ -223,11 +223,11 @@ export default function Hero({
       <figure className={styles.centerColumn} aria-label="Featured portrait">
         <div className={styles.portraitMedia}>
           <Image
-            src="/agung-portrait.jpg"
-            alt="Portrait editorial placeholder"
+            src="/agung-portrait.webp"
+            alt="D. Agung Sungkono, software engineer"
             fill
-            unoptimized
             priority
+            quality={82}
             className={styles.portraitImage}
             sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 35vw"
           />
